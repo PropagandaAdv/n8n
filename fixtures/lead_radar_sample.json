@@ -1,0 +1,8 @@
+{
+  "_nota": "FITTIZIO. La struttura reale del payload di Lead Radar è [DA VERIFICARE] sulla documentazione ufficiale. Domini .example riservati (RFC 2606).",
+  "visits": [
+    { "id": "lr-0001", "company_name": "Rossi Impianti S.r.l.", "website": "https://www.rossi-impianti.example/", "visited_at": "2026-12-07T09:12:00Z", "pages": ["/", "/servizi", "/contatti"] },
+    { "id": "lr-0002", "company_name": "Bianchi Logistica SPA", "website": "bianchilogistica.example", "visited_at": "2026-12-07T11:40:00Z", "pages": ["/servizi"] },
+    { "id": "lr-0003", "company_name": "Rossi Impianti SRL", "website": "ROSSI-IMPIANTI.example", "visited_at": "2026-12-09T08:05:00Z", "pages": ["/prezzi"] }
+  ]
+}

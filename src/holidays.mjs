@@ -22,7 +22,7 @@ export function easterSunday(year) {
   return iso(year, month, day);
 }
 
-function addDays(isoDate, n) {
+export function addDays(isoDate, n) {
   const [y, m, d] = isoDate.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + n));
   return iso(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());

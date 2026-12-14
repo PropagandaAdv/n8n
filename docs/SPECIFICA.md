@@ -1,4 +1,6 @@
-# Lead Radar → Apollo → Gmail → Report mensile — Specifica (BOZZA v0)
+# Report Propaganda Adv — Specifica (BOZZA v1)
+
+Flusso: Lead Radar → Apollo → Gmail → Calendly → report ogni 28 giorni.
 
 Stato: **bozza da approvare**. Ricostruita dalle risposte di Giovanni; la specifica originale non è disponibile.
 Legenda: **[DECISO]** deciso dall'utente · **[PROPOSTA]** proposta di Claude, da confermare · **[APERTO]** serve una risposta.
@@ -9,12 +11,12 @@ Sistema n8n multi-cliente per Propaganda Adv. Parte dalle aziende che hanno visi
 
 ## 2. Flusso
 1. **Lead Radar** (fonte): elenco aziende che hanno visitato il sito del cliente. **[DECISO]**
-2. **Apollo**: match azienda per ragione sociale + sito web, ricerca contatti nei ruoli target. **[DECISO]**
+2. **Apollo**: match azienda per ragione sociale + sito web, ricerca dei soli contatti con i ruoli richiesti dal cliente. Si estraggono **solo email, mai telefoni**. Costo: 1 credito per email **[DA VERIFICARE]**. **[DECISO]**
 3. **Drive**: ogni mese, per ogni cliente, una cartella e un foglio con i contatti estratti. **[DECISO]**
 4. **Generazione messaggio**: personalizzata sul sito del prospect e istruita da tone of voice, comunicazioni passate e materiali del cliente (§6). **[DECISO]**
-5. **Gmail**: prima email e follow-up. **[DECISO]**
+5. **Gmail**: prima email e follow-up, dall'account `giovannib@propagandaadv.agency`. Ogni email contiene l'**opt-out**. **[DECISO]**
 6. **Calendly**: prenotazione appuntamento, punto finale del flusso. **[DECISO]**
-7. **Report mensile**: email con PDF allegato e documento scaricabile. **[DECISO]**
+7. **Report ogni 28 giorni**: email con PDF allegato. L'admin può sempre scaricarlo (PDF su Drive + rigenerabile su richiesta), per presentarlo al cliente. Grafica coerente con l'identità di Propaganda Adv. **[DECISO]**
 
 ## 3. Regole non negoziabili
 - Ogni cliente nasce con `dry_run = true`. Nessuna email reale prima dell'"ok" esplicito al punto di stop (§9). **[DECISO]**
@@ -33,7 +35,8 @@ Sistema n8n multi-cliente per Propaganda Adv. Parte dalle aziende che hanno visi
 | Stop sequenza | risposta, rimbalzo, disiscrizione o appuntamento fissato **[PROPOSTA]** |
 | Tetto invii giornaliero | per cliente, modificabile cliente per cliente; default 30/giorno, solo in orario lavorativo **[DECISO]** (valore default **[PROPOSTA]**) |
 | Tetto crediti Apollo | per cliente e per settimana, modificabile; opzionalmente espresso in euro tramite costo per credito configurabile **[DECISO]** |
-| Disiscrizione/privacy | frase o link di opt-out e base giuridica GDPR da definire con il consulente **[APERTO]** |
+| Opt-out | obbligatorio in ogni email; via libera del consulente GDPR ottenuto **[DECISO]**. Meccanismo: link a webhook n8n con token firmato + riconoscimento di una risposta "STOP"; testo esatto della frase **[APERTO]** |
+| Contatti Apollo | solo email, mai telefoni; solo ruoli indicati dal cliente (`clients.target_roles`) **[DECISO]** |
 
 ## 5. Modello dati (tutto **[PROPOSTA]**)
 - `clients`: nome, dominio, mittente, `dry_run` (default true), `daily_send_limit`, `apollo_weekly_credit_cap`, `apollo_credit_cost_eur`, `calendly_url`, `drive_folder_id`, destinatari report, attivo.
@@ -60,7 +63,9 @@ Sistema n8n multi-cliente per Propaganda Adv. Parte dalle aziende che hanno visi
 
 ## 7. KPI e report mensile
 Contenuto: aziende rilevate, contatti trovati, email inviate, risposte, appuntamenti. **[DECISO]**
-Formato: email con PDF allegato e documento scaricabile. Invio di lunedì mattina. **[DECISO]**
+Cadenza: una email ogni **28 giorni**, di lunedì mattina, con PDF allegato. Il primo lunedì di invio è `clients.report_anchor_date`; il report n copre i 28 giorni precedenti l'invio. **[DECISO]**
+Download: il PDF resta sempre disponibile all'admin (Drive + tabella `reports`) e si può rigenerare per un periodo a scelta. **[DECISO]**
+Grafica: logo, colori e font di Propaganda Adv **[APERTO: servono gli asset]**.
 Definizioni **[PROPOSTA]**:
 - aziende rilevate = aziende distinte con almeno una visita nel periodo;
 - contatti trovati = contatti salvati nel periodo;
@@ -68,7 +73,7 @@ Definizioni **[PROPOSTA]**:
 - risposte = eventi di tipo risposta;
 - appuntamenti = appuntamenti creati nel periodo;
 - tasso di risposta = contatti che hanno risposto / contatti raggiunti; tasso di appuntamento = appuntamenti / aziende contattate.
-**[APERTO]** Periodo: "ogni 28 giorni" e "mese di calendario" sono in conflitto (vedi §10).
+I fogli Drive restano mensili (un foglio e una cartella per cliente al mese); il report usa invece finestre di 28 giorni calcolate dal database. **[DECISO]**
 
 ## 8. Fasi e criteri di accettazione (tutto **[PROPOSTA]**)
 | Fase | Contenuto | Accettata quando |
@@ -79,17 +84,18 @@ Definizioni **[PROPOSTA]**:
 | 3 | Apollo + Drive | Match corretto su dati finti e su un caso reale; tetto crediti rispettato; foglio mensile creato |
 | 4 | Generazione e invio in `dry_run` | Anteprima email coerente con tone of voice; nessuna email reale partita |
 | 5 | Follow-up, risposte, Calendly | Date +7/+21/+28 con slittamento corrette; sequenza si ferma su risposta/appuntamento |
-| 6 | Report mensile | PDF e email corretti sul cliente pilota |
+| 6 | Report ogni 28 giorni (PDF con grafica Propaganda Adv, scaricabile) | PDF e email corretti sul cliente pilota |
 | 7 | Pilota e go-live | Punto di stop (§9) superato con "ok" esplicito |
 
 ## 9. Punto di stop prima del primo invio reale
 Prima di togliere `dry_run` mostro: anteprima di almeno 10 email, numero dei destinatari, controllo che non ci siano duplicati, presenza dell'opt-out, esito dell'invio alla casella di test. Senza il tuo "ok" `dry_run` resta attivo. **[DECISO]**
 
 ## 10. Punti aperti
-1. Lead Radar: fornisce il sito web o solo il nome? Servono documentazione API e un payload di esempio (anonimizzato).
-2. Account Gmail: `giovannib@propagandaadv.agency` è l'account di invio? Il dominio del cliente pilota è `propagandaadv.com`: confermare che i due domini sono intenzionali.
-3. Casella di test: indirizzo da indicare.
-4. Periodo del report: mese di calendario o 28 giorni? Proposta: mese di calendario, inviato il primo lunedì del mese successivo.
-5. Opt-out e base giuridica GDPR.
-6. Credenziale per la generazione dei testi.
-7. Ruoli target Apollo e prezzo per credito.
+1. Lead Radar: nome del prodotto o link alla documentazione API e un payload di esempio anonimizzato (il sito web dell'azienda c'è?).
+2. Asset grafici di Propaganda Adv per il PDF: logo, colori, font.
+3. Ruoli target del cliente pilota (Propaganda Adv).
+4. Prezzo per credito Apollo e tetti iniziali (crediti a settimana, email al giorno).
+5. Primo lunedì di invio del report (`report_anchor_date`).
+6. Testo esatto dell'opt-out.
+
+Decisioni già prese: cliente pilota Propaganda Adv (`propagandaadv.com`), mittente `giovannib@propagandaadv.agency` (domini diversi voluti), casella di test `bertoni@propagandaadv.agency`, generazione testi con Claude (chiave Anthropic come credenziale n8n).
