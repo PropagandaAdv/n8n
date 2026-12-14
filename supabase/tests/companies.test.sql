@@ -27,3 +27,33 @@ do $$ begin
 end $$;
 rollback;
 \echo 'TEST companies OK'
+
+begin;
+do $$ declare cid uuid; begin
+  -- azienda solo con partita IVA: ammessa; P.IVA malformata: rifiutata
+  insert into public.companies (client_id, vat_number) values ('00000000-0000-0000-0000-00000000c001', '00855260394') returning id into cid;
+  begin
+    insert into public.companies (client_id, vat_number) values ('00000000-0000-0000-0000-00000000c001', 'IT00855260394');
+    raise exception 'ATTESO errore: P.IVA malformata';
+  exception when check_violation then null; end;
+  begin
+    insert into public.companies (client_id, vat_number) values ('00000000-0000-0000-0000-00000000c001', '00855260394');
+    raise exception 'ATTESO errore: P.IVA duplicata';
+  exception when unique_violation then null; end;
+  -- stesso periodo importato due volte: rifiutato (import idempotente)
+  insert into public.radar_visits (client_id, company_id, visited_at, period_from, period_to, visits, pages_viewed, avg_session_seconds)
+    values ('00000000-0000-0000-0000-00000000c001', cid, timestamptz '2026-12-14 23:59+01', date '2026-11-14', date '2026-12-14', 1, 3, 16);
+  begin
+    insert into public.radar_visits (client_id, company_id, visited_at, period_from, period_to, visits)
+      values ('00000000-0000-0000-0000-00000000c001', cid, timestamptz '2026-12-14 23:59+01', date '2026-11-14', date '2026-12-14', 1);
+    raise exception 'ATTESO errore: periodo duplicato';
+  exception when unique_violation then null; end;
+  -- periodo al contrario: rifiutato
+  begin
+    insert into public.radar_visits (client_id, company_id, visited_at, period_from, period_to)
+      values ('00000000-0000-0000-0000-00000000c001', cid, now(), date '2026-12-14', date '2026-11-14');
+    raise exception 'ATTESO errore: periodo invertito';
+  exception when check_violation then null; end;
+end $$;
+rollback;
+\echo 'TEST report engage OK'
