@@ -2,7 +2,7 @@
 
 -- Tetto crediti settimanale effettivo: il minore tra il tetto in crediti e il budget in euro / costo per credito.
 create function public.fn_credit_cap_effettivo(c public.clients) returns integer
-language sql immutable as $$
+language sql immutable set search_path = '' as $$
   select case
     when c.apollo_weekly_budget_eur is not null and c.apollo_credit_cost_eur > 0
       then least(c.apollo_weekly_credit_cap, floor(c.apollo_weekly_budget_eur / c.apollo_credit_cost_eur)::integer)
@@ -19,7 +19,7 @@ returns table (
   risposte bigint, appuntamenti bigint,
   tasso_risposta numeric, tasso_appuntamento numeric
 )
-language sql stable as $$
+language sql stable set search_path = '' as $$
   with c as (select id, timezone from public.clients where id = p_client),
   vis as (
     select count(distinct v.company_id) n from public.radar_visits v, c
@@ -48,7 +48,7 @@ language sql stable as $$
 $$;
 
 -- Ultimi 28 giorni (fino a ieri) per ogni cliente attivo.
-create view public.v_kpi_ultimi_28_giorni as
+create view public.v_kpi_ultimi_28_giorni with (security_invoker = true) as
 select k.*
 from public.clients c
 cross join lateral public.fn_kpi(
@@ -58,7 +58,7 @@ cross join lateral public.fn_kpi(
 where c.active;
 
 -- Invii di oggi rispetto al limite giornaliero.
-create view public.v_invii_oggi as
+create view public.v_invii_oggi with (security_invoker = true) as
 select c.id as client_id, c.name, c.dry_run, c.daily_send_limit as limite,
   count(m.id) filter (where m.status in ('inviata','dry_run')) as gestiti_oggi,
   greatest(c.daily_send_limit - count(m.id) filter (where m.status in ('inviata','dry_run')), 0) as residuo
@@ -69,7 +69,7 @@ where c.active
 group by c.id;
 
 -- Crediti Apollo della settimana corrente (lunedì-domenica) rispetto al tetto effettivo.
-create view public.v_crediti_settimana as
+create view public.v_crediti_settimana with (security_invoker = true) as
 select c.id as client_id, c.name,
   public.fn_credit_cap_effettivo(c) as tetto,
   coalesce(sum(l.credits), 0)::integer as usati,
@@ -81,7 +81,7 @@ where c.active
 group by c.id;
 
 -- Messaggi da processare oggi: pianificati, sequenza attiva, nessun opt-out.
-create view public.v_messaggi_da_inviare as
+create view public.v_messaggi_da_inviare with (security_invoker = true) as
 select m.*
 from public.messages m
 join public.sequences s on s.id = m.sequence_id and s.status = 'attiva'
@@ -95,7 +95,7 @@ where m.status = 'pianificata'
 
 -- Report dovuti: ultimo periodo concluso senza report generato.
 -- Il report n copre [anchor + (n-1)*I, anchor + n*I - 1] e va inviato il giorno anchor + n*I (sempre di lunedì se I è multiplo di 7).
-create view public.v_report_dovuti as
+create view public.v_report_dovuti with (security_invoker = true) as
 select x.client_id, x.name, x.periodo_dal, x.periodo_al
 from (
   select c.id as client_id, c.name,
@@ -110,9 +110,3 @@ from (
 where not exists (
   select 1 from public.reports r
   where r.client_id = x.client_id and r.period_start = x.periodo_dal and r.period_end = x.periodo_al);
-
-alter view public.v_kpi_ultimi_28_giorni set (security_invoker = true);
-alter view public.v_invii_oggi set (security_invoker = true);
-alter view public.v_crediti_settimana set (security_invoker = true);
-alter view public.v_messaggi_da_inviare set (security_invoker = true);
-alter view public.v_report_dovuti set (security_invoker = true);

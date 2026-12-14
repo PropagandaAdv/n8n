@@ -200,13 +200,13 @@ create index on public.apollo_credit_log (client_id, occurred_at);
 create index on public.appointments (client_id, created_at);
 
 -- updated_at automatico sui clienti
-create function public.set_updated_at() returns trigger language plpgsql as $$
+create function public.set_updated_at() returns trigger language plpgsql set search_path = '' as $$
 begin new.updated_at = now(); return new; end $$;
 create trigger clients_updated_at before update on public.clients
   for each row execute function public.set_updated_at();
 
 -- Rete di sicurezza: con dry_run attivo non si può registrare un messaggio come inviato.
-create function public.guard_dry_run() returns trigger language plpgsql as $$
+create function public.guard_dry_run() returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.status = 'inviata'
      and exists (select 1 from public.clients c where c.id = new.client_id and c.dry_run) then
