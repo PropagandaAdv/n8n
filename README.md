@@ -6,7 +6,7 @@ Stato: **Fase 1 in corso** (database, viste KPI, utilità e test). Nessun workfl
 
 - Specifica (bozza da approvare): [`docs/SPECIFICA.md`](docs/SPECIFICA.md)
 - Migrazioni: `supabase/migrations/` · dati finti: `supabase/seed.sql`, `fixtures/`
-- Utilità: `src/` (festivi italiani, date dei follow-up con slittamento, normalizzazione del dominio)
+- Utilità: `src/` (festivi italiani, date dei follow-up con slittamento, normalizzazione di dominio e ragione sociale)
 
 ## Test
 
