@@ -127,6 +127,7 @@ function parseReport(rows) {
 // --- colonne (lettera o numero) -> posizione ---
 const colPos = (k) => /^\d+$/.test(k) ? Number(k) : k.toUpperCase().split("").reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
 const rows = $input.all().map((it) => {
+  if (Array.isArray(it.json.row)) return it.json.row; // formato "row" di Estrai da file
   const arr = [];
   for (const k of Object.keys(it.json)) arr[colPos(k)] = it.json[k];
   return Array.from(arr, (v) => (v === undefined ? null : v));
